@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "Clean Link for Threads",
+  "version": "1.0.0",
+  "description": "一鍵複製去除追蹤碼的 Threads 貼文連結。非 Meta 官方產品。",
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.threads.com/*",
+        "https://www.threads.net/*",
+        "https://threads.com/*",
+        "https://threads.net/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "icons": {
+    "16": "icon16.png",
+    "32": "icon32.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  }
+}
