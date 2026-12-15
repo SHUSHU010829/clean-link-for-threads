@@ -89,6 +89,12 @@
   // 按讚數等文字放在 span，複製外殼時要清掉
   const stripSpans = (wrap) => wrap.querySelectorAll('span').forEach((el) => el.remove());
 
+  const hasIcon = (el) => el.matches('svg') || !!el.querySelector('svg');
+
+  // reels 的每個動作連同次數自成一組（整組只有一顆 icon），動態牆則是整列 icon 與數字平鋪。
+  // 前者要整組複製、插在整組後面；後者只複製分享鈕本身。
+  const soloGroup = (row) => row.querySelectorAll('svg').length === 1;
+
   // 不管數字包在 span 還是 div 裡：沒有 icon 又有文字的容器就整個拿掉，
   // 連它的 padding / margin 一起消失，只留下 icon
   function stripCounts(wrap) {
@@ -126,21 +132,22 @@
       name: 'instagram',
       match: /(^|\.)instagram\.com$/,
       iconSize: 24,
-      strokeWidth: 1.8,
+      // 跟原生 icon 同樣粗細
+      strokeWidth: 2,
       // Instagram 的 icon 顏色是繼承來的，跟著走就會對
       iconColor: '',
       // 分享鈕那一格帶著分享次數，複製過來要清掉
       strip: stripCounts,
-      // 分享鈕自己就是最合適的外殼（同樣大小與間距）
-      pickTemplate: (cell) => cell,
-      // 分享次數也可能掛在分享鈕外面，跳過去才不會插在數字跟 icon 中間
+      // reels：複製整組（次數會被 strip 掉），才有跟其他動作一樣的間距
+      // 動態牆：分享鈕自己就是最合適的外殼
+      pickTemplate: (cell, row) => (soloGroup(row) ? row : cell),
       insert: (cell, row, node) => {
-        let anchor = cell;
-        let next = anchor.nextElementSibling;
-        while (next && !next.querySelector('[role="button"]') && !next.matches('[role="button"]') &&
-               next.textContent.trim()) {
-          anchor = next;
-          next = anchor.nextElementSibling;
+        let anchor = soloGroup(row) ? row : cell;
+        // 次數常常是後面獨立的節點，而且本身也是 role="button"（點了看誰分享），
+        // 所以用「有沒有 icon」判斷，跳過去才不會卡在 icon 跟它的數字中間
+        while (anchor.nextElementSibling && !hasIcon(anchor.nextElementSibling) &&
+               anchor.nextElementSibling.textContent.trim()) {
+          anchor = anchor.nextElementSibling;
         }
         anchor.after(node);
       },
@@ -194,6 +201,7 @@
   // 複製原生按鈕的外殼，換上自己的 icon，外觀與 hover 都跟原生一致
   function makeButton(template) {
     const wrap = template.cloneNode(true);
+    wrap.removeAttribute(MARK); // 整組複製時會把掃描標記也帶過來
     site.strip(wrap);
     const btn = wrap.matches('[role="button"]') ? wrap : wrap.querySelector('[role="button"]');
     const svgHost = wrap.querySelector('svg')?.parentElement;
