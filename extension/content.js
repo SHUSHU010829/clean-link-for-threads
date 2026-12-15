@@ -86,6 +86,26 @@
     return instagramPostUrl(location.href);
   }
 
+  // 按讚數等文字放在 span，複製外殼時要清掉
+  const stripSpans = (wrap) => wrap.querySelectorAll('span').forEach((el) => el.remove());
+
+  // 不管數字包在 span 還是 div 裡：沒有 icon 又有文字的容器就整個拿掉，
+  // 連它的 padding / margin 一起消失，只留下 icon
+  function stripCounts(wrap) {
+    const svg = wrap.querySelector('svg');
+    if (!svg) return;
+    wrap.querySelectorAll('*').forEach((el) => {
+      if (!el.contains(svg) && !svg.contains(el) && el.textContent.trim()) el.remove();
+    });
+    // 漏網的純文字節點（直接貼在 icon 旁邊的那種）
+    const walker = document.createTreeWalker(wrap, NodeFilter.SHOW_TEXT);
+    const dead = [];
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      if (n.nodeValue.trim() && !svg.contains(n)) dead.push(n);
+    }
+    dead.forEach((n) => n.remove());
+  }
+
   // ------------------------------------------------------------------ sites
 
   const SITES = [
@@ -96,8 +116,7 @@
       strokeWidth: 2,
       // 跟原生 icon 用同一個色票變數，深色模式也會跟著變
       iconColor: 'var(--barcelona-charcoal-icon, #424242)',
-      // 按讚數等文字放在 span，複製外殼時要清掉
-      stripSpans: true,
+      strip: stripSpans,
       // 複製該列最後一顆按鈕（儲存）的外殼
       pickTemplate: (cell, row) => row.lastElementChild,
       insert: (cell, row, node) => row.appendChild(node),
@@ -110,10 +129,21 @@
       strokeWidth: 1.8,
       // Instagram 的 icon 顏色是繼承來的，跟著走就會對
       iconColor: '',
-      stripSpans: false,
-      // 分享鈕自己就是最合適的外殼（同樣大小與間距，也沒有數字）
+      // 分享鈕那一格帶著分享次數，複製過來要清掉
+      strip: stripCounts,
+      // 分享鈕自己就是最合適的外殼（同樣大小與間距）
       pickTemplate: (cell) => cell,
-      insert: (cell, row, node) => cell.after(node),
+      // 分享次數也可能掛在分享鈕外面，跳過去才不會插在數字跟 icon 中間
+      insert: (cell, row, node) => {
+        let anchor = cell;
+        let next = anchor.nextElementSibling;
+        while (next && !next.querySelector('[role="button"]') && !next.matches('[role="button"]') &&
+               next.textContent.trim()) {
+          anchor = next;
+          next = anchor.nextElementSibling;
+        }
+        anchor.after(node);
+      },
       findPostUrl: findInstagramPostUrl,
     },
   ];
@@ -164,7 +194,7 @@
   // 複製原生按鈕的外殼，換上自己的 icon，外觀與 hover 都跟原生一致
   function makeButton(template) {
     const wrap = template.cloneNode(true);
-    if (site.stripSpans) wrap.querySelectorAll('span').forEach((el) => el.remove());
+    site.strip(wrap);
     const btn = wrap.matches('[role="button"]') ? wrap : wrap.querySelector('[role="button"]');
     const svgHost = wrap.querySelector('svg')?.parentElement;
     if (!btn || !svgHost) return null;

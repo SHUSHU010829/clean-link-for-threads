@@ -58,6 +58,8 @@ scripts/     打包 script
   兩個站台共用同一套判斷
 - 複製一顆原生按鈕的 DOM 外殼（Threads 用儲存鈕、Instagram 用分享鈕本身），
   換上自己的 icon，確保樣式與 hover 一致
+- 外殼裡的數字（Instagram 的分享次數、Threads 的按讚數）會清掉，只留 icon；
+  數字如果掛在分享鈕外面，插入位置也會跳過它，不會卡在 icon 跟數字中間
 - 取得網址：Threads 找 `a[href*="/post/"] time`；Instagram 先找帶 `<time>` 的貼文連結，
   再退回容器內任何貼文連結，最後退回網址列
 - `MutationObserver` 處理無限捲動載入的新貼文
