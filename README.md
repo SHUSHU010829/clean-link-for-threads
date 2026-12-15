@@ -58,8 +58,12 @@ scripts/     打包 script
   兩個站台共用同一套判斷
 - 複製一顆原生按鈕的 DOM 外殼（Threads 用儲存鈕、Instagram 用分享鈕本身），
   換上自己的 icon，確保樣式與 hover 一致
-- 外殼裡的數字（Instagram 的分享次數、Threads 的按讚數）會清掉，只留 icon；
-  數字如果掛在分享鈕外面，插入位置也會跳過它，不會卡在 icon 跟數字中間
+- 外殼裡的數字（Instagram 的分享次數、Threads 的按讚數）會清掉，只留 icon
+- Instagram 兩種版面的落點不同，用「整組裡有幾顆 icon」判斷：
+  - 動態牆是橫的一列，icon 與數字平鋪成兄弟節點 → 複製分享鈕本身，
+    插在分享次數後面（次數本身也是 `role="button"`，所以用「有沒有 icon」判斷而不是 role）
+  - reels 是直的一欄，每個動作連同次數包在自己的小 div 裡 → 複製整組、插在整組後面，
+    間距才會跟其他動作一致
 - 取得網址：Threads 找 `a[href*="/post/"] time`；Instagram 先找帶 `<time>` 的貼文連結，
   再退回容器內任何貼文連結，最後退回網址列
 - `MutationObserver` 處理無限捲動載入的新貼文
